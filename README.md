@@ -4,6 +4,8 @@
 
 Arduino Uno -pohjainen reaktiopeli, joka toteutettiin Oulun ammattikorkeakoulun (OAMK) ryhmätyönä. Peli sytyttää satunnaisen ledin, ja pelaajan pitää painaa sitä vastaavaa nappia mahdollisimman nopeasti. Jokaisesta oikeasta painalluksesta saa pisteen, ja peli nopeutuu pisteiden kasvaessa.
 
+📹 **Esittelyvideo:** [Speden Spelit YouTubessa](https://www.youtube.com/watch?v=JH7E96O2V20)
+
 ---
 
 ## Pelin säännöt
