@@ -1,112 +1,110 @@
-# Speden Spelit – Arduino-reaktiopeli
+# Speden Spelit – Arduino reaction game
 
-> **EN:** A reaction game for Arduino Uno (OAMK group project). A random LED lights up and the player has to press the matching button. The game speeds up as the score grows. Written in C/C++ with timer and pin change interrupts, a 74HC595-driven two-digit display and a modular code structure.
+A reaction game for Arduino Uno, built as a group project at Oulu University of Applied Sciences (OAMK). The game lights up a random LED, and the player has to press the matching button as quickly as possible. Every correct press scores a point, and the game speeds up as the score grows.
 
-Arduino Uno -pohjainen reaktiopeli, joka toteutettiin Oulun ammattikorkeakoulun (OAMK) ryhmätyönä. Peli sytyttää satunnaisen ledin, ja pelaajan pitää painaa sitä vastaavaa nappia mahdollisimman nopeasti. Jokaisesta oikeasta painalluksesta saa pisteen, ja peli nopeutuu pisteiden kasvaessa.
-
-📹 **Esittelyvideo:** [Speden Spelit YouTubessa](https://www.youtube.com/watch?v=JH7E96O2V20)
+📹 **Demo video:** [Speden Spelit on YouTube](https://www.youtube.com/watch?v=JH7E96O2V20)
 
 ---
 
-## Pelin säännöt
+## Rules of the game
 
-1. Käynnistä peli start-napilla (A4).
-2. Yksi neljästä ledistä syttyy satunnaisesti. Paina samaa numeroa vastaavaa nappia (A0–A3 vastaavat ledejä 0–3). Jokaisella ledillä on oma äänensä.
-3. Oikea painallus antaa pisteen (näkyy kaksinumeroisella näytöllä) ja ledi sammuu.
-4. Joka 10. pisteellä ledit alkavat syttyä 10 % nopeammin. Alussa ledi syttyy kerran sekunnissa ja 90 pisteen kohdalla noin 0,4 sekunnin välein.
-5. Peli päättyy, kun
-   - painat väärää nappia,
-   - jäät 10 ledin verran jälkeen (ledejä on syttynyt 10 enemmän kuin ehdit painaa), tai
-   - saavutat 99 pistettä (näytön maksimi).
-6. Pelin päätyttyä ledit näyttävät valoshow'n, pisteet jäävät näytölle ja uusi peli alkaa start-napilla.
+1. Start the game with the start button (A4).
+2. One of the four LEDs lights up at random. Press the button with the same number (A0–A3 correspond to LEDs 0–3). Each LED has its own sound.
+3. A correct press scores a point (shown on the two-digit display) and the LED turns off.
+4. Every 10 points, the LEDs start lighting up 10% faster. At the start an LED lights up once per second, and at 90 points roughly every 0.4 seconds.
+5. The game ends when
+   - you press the wrong button,
+   - you fall 10 LEDs behind (10 more LEDs have lit up than you have pressed), or
+   - you reach 99 points (the display maximum).
+6. When the game ends, the LEDs play a light show, the score stays on the display and a new game starts with the start button.
 
-Käynnistyksessä näytössä on luku 88 ja ledit esittävät valoshow'n.
+At power-up the display shows 88 and the LEDs play a light show.
 
 ---
 
-## Laitteisto
+## Hardware
 
 - Arduino Uno (ATmega328P)
-- 4 lediä
-- 5 painonappia (4 pelinappia ja start-nappi)
-- Piezo-summeri
-- Kaksinumeroinen 7-segmenttinäyttö, jota ohjataan kahdella ketjutetulla 74HC595-siirtorekisterillä
-- Vastukset, kytkentälevy ja johdot
+- 4 LEDs
+- 5 push buttons (4 game buttons and a start button)
+- Piezo buzzer
+- Two-digit 7-segment display driven by two daisy-chained 74HC595 shift registers
+- Resistors, breadboard and wires
 
-### Pinnit
+### Pins
 
-| Komponentti | Pinni |
+| Component | Pin |
 |---|---|
-| Ledit 0–3 | 7, 5, 4, 3 |
-| Pelinapit 0–3 | A0, A1, A2, A3 |
-| Start-nappi | A4 |
-| Summeri | A5 |
-| Näyttö: DS (data) | 8 |
-| Näyttö: RCLK (latch) | 10 |
-| Näyttö: SRCLK (kello) | 11 |
-| Näyttö: SRCLR (nollaus) | 12 |
+| LEDs 0–3 | 7, 5, 4, 3 |
+| Game buttons 0–3 | A0, A1, A2, A3 |
+| Start button | A4 |
+| Buzzer | A5 |
+| Display: DS (data) | 8 |
+| Display: RCLK (latch) | 10 |
+| Display: SRCLK (clock) | 11 |
+| Display: SRCLR (clear) | 12 |
 
-Napit kytketään pinnin ja maan (GND) väliin, ja Arduinon sisäiset pull-up-vastukset ovat käytössä, joten painettu nappi lukee LOW. Näytön segmenttejä ohjataan käänteisesti (0 sytyttää segmentin).
+The buttons are wired between the pin and ground (GND), and the Arduino's internal pull-up resistors are enabled, so a pressed button reads LOW. The display segments are active-low (0 turns a segment on).
 
 ---
 
-## Ohjelmisto
+## Software
 
-Koodi on jaettu moduuleihin, jotta pelilogiikan ei tarvitse tietää laitteen pinneistä.
+The code is split into modules so that the game logic does not need to know about the hardware pins.
 
-| Tiedosto | Tehtävä |
+| File | Purpose |
 |---|---|
-| `Pelilogiikka.ino` | `setup()` ja `loop()`, pelin kulku, pisteet, ajastimen alustus ja ajastinkeskeytys |
-| `buttons.cpp` / `buttons.h` | Nappien alustus ja nappikeskeytys (`ISR(PCINT1_vect)`), nappitesti |
-| `leds.cpp` / `leds.h` | `setLed()`, `clearAllLeds()`, `setAllLeds()` sekä valoshow't `show1()` ja `show2()` |
-| `display.cpp` / `display.h` | Kaksinumeroisen näytön ohjaus (`showNumber()`), siirtorekisterin ohjaus suoraan `PORTB`-rekisterillä |
+| `Pelilogiikka.ino` | `setup()` and `loop()`, game flow, scoring, timer setup and the timer interrupt |
+| `buttons.cpp` / `buttons.h` | Button setup and the button interrupt (`ISR(PCINT1_vect)`), button test |
+| `leds.cpp` / `leds.h` | `setLed()`, `clearAllLeds()`, `setAllLeds()` and the light shows `show1()` and `show2()` |
+| `display.cpp` / `display.h` | Two-digit display control (`showNumber()`), shift register control directly through the `PORTB` register |
 
-### Tekniset ratkaisut
+### Technical solutions
 
-- **Ajastin:** Timer1 CTC-tilassa, esijakaja 1024 ja `OCR1A = 15624`, jolloin ledi syttyy 1 Hz:n tahtiin. Nopeutus pienentää `OCR1A`-arvoa 10 %.
-- **Keskeytykset ovat lyhyitä:** ajastinkeskeytys vain arpoo ledin ja nostaa lipun, ja nappikeskeytys vain tallentaa painetun napin numeron. Varsinainen peli pyörii `loop()`-funktiossa. Keskeytysten ja pääohjelman yhteiset muuttujat on merkitty `volatile`.
-- **Nappien kohinanpoisto:** kytkinvärähtely poistetaan ohjelmallisesti, ja painallus hyväksytään vain, jos edellisestä on yli 110 ms.
-- **Ledijono:** arvotut ledit tallennetaan listaan, jotta pelaaja voi olla jäljessä ja ledit tarkistetaan oikeassa järjestyksessä.
-- **Satunnaisuus:** satunnaislukujen alkuarvo luetaan kelluvasta analogipinnistä (A0) käynnistyksessä ja `micros()`-arvosta jokaisen pelin alussa.
-- **Ledikohtaiset äänet:** taulukko `freq[]` sisältää jokaisen ledin taajuuden (D-duurisointu), ja pelin loppuun on oma matala ääni.
-
----
-
-## Käyttöönotto
-
-1. Asenna [Arduino IDE](https://www.arduino.cc/en/software).
-2. Avaa `Pelilogiikka/Pelilogiikka.ino` (Arduino IDE vaatii, että kansio ja .ino-tiedosto ovat samannimiset), valitse kortiksi **Arduino Uno** ja lataa ohjelma laitteelle.
-
-Ulkopuolisia kirjastoja ei tarvita, vain Arduinon oma ydin.
-
-### Nappien testi
-
-Nappimoduulille on oma testitila. Vaihda `buttons.h`:ssa `BUTTONS_TESTI` arvoon `1`, lataa ohjelma ja avaa sarjamonitori (115200 baud). Jokaisesta painalluksesta tulostuu `Nappia X painettu`, missä X on pinnin numero (A0 = 14 … A4 = 18). Kun kaikkia viittä nappia on painettu, tulostuu `TESTI OK`. Palauta arvoksi `0`, kun haluat pelata.
+- **Timer:** Timer1 in CTC mode, prescaler 1024 and `OCR1A = 15624`, so an LED lights up at 1 Hz. Speeding up reduces the `OCR1A` value by 10%.
+- **Interrupts are kept short:** the timer interrupt only picks a random LED and sets a flag, and the button interrupt only stores the number of the pressed button. The actual game runs in `loop()`. Variables shared between interrupts and the main program are marked `volatile`.
+- **Button debouncing:** switch bounce is removed in software, and a press is accepted only if more than 110 ms have passed since the previous one.
+- **LED queue:** the randomly chosen LEDs are stored in a list, so the player can fall behind and the presses are still checked in the right order.
+- **Randomness:** the random seed is read from a floating analog pin (A0) at power-up and from `micros()` at the start of each game.
+- **Sounds per LED:** the `freq[]` array holds a frequency for each LED (a D major chord), and the end of the game has its own low tone.
 
 ---
 
-## Mitä opin
+## Getting started
 
-- Ajastimen ja pinnin tilanmuutoskeskeytysten käyttö rekisteritasolla
-- Kytkinvärähtelyn (debounce) poisto ohjelmallisesti
-- Moduulirakenne ja useamman tekijän koodien yhdistäminen yhdeksi ohjelmaksi
-- Siirtorekisterin ja 7-segmenttinäytön ohjaus bittioperaatioilla
-- Laitteen kokoaminen kytkentälevylle ja testaaminen
+1. Install the [Arduino IDE](https://www.arduino.cc/en/software).
+2. Open `Pelilogiikka/Pelilogiikka.ino` (the Arduino IDE requires the folder and the .ino file to have the same name), select **Arduino Uno** as the board and upload the program.
 
-## Jatkokehitys
+No external libraries are needed, only the Arduino core.
 
-- Parhaiden tulosten tallennus (EEPROM)
-- Vaikeustasot
-- Valoshow'n toteutus ilman `delay()`-funktiota, jotta start-nappi toimii heti pelin jälkeen
+### Button test
+
+The button module has its own test mode. Set `BUTTONS_TESTI` to `1` in `buttons.h`, upload the program and open the serial monitor (115200 baud). Each press prints `Nappia X painettu` ("button X pressed"), where X is the pin number (A0 = 14 … A4 = 18). When all five buttons have been pressed, it prints `TESTI OK`. Set the value back to `0` to play.
 
 ---
 
-## Tekijät
+## What I learned
 
-Neljän hengen ryhmätyö, OAMK. Jokainen ryhmän jäsen toteutti yhden moduulin.
+- Using timer and pin change interrupts at register level
+- Debouncing switches in software
+- Modular code structure and combining several people's code into one program
+- Controlling a shift register and a 7-segment display with bitwise operations
+- Assembling and testing the device on a breadboard
 
-**Oma osuuteni:** pelilogiikka (`Pelilogiikka.ino`), kaikkien moduulien yhdistäminen toimivaksi kokonaisuudeksi sekä pelin rakentaminen ja testaaminen kytkentälevyllä.
+## Future improvements
 
-## Tekoälyn käyttö
+- Saving high scores (EEPROM)
+- Difficulty levels
+- Implementing the light show without `delay()`, so the start button responds immediately after a game
 
-Tekoälyavustinta on käytetty apuna koodin kommentoinnissa, testiohjelman ja valoshow'n kirjoittamisessa sekä dokumentaation laatimisessa.
+---
+
+## Authors
+
+A four-person group project at OAMK. Each group member implemented one module.
+
+**My part:** the game logic (`Pelilogiikka.ino`), combining all modules into a working whole, and building and testing the game on the breadboard.
+
+## Use of AI
+
+An AI assistant was used to help with code comments, writing the test program and the light show, and writing the documentation.
